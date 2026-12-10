@@ -4,7 +4,8 @@ This turns on three things:
 
 1. **Inquiries are saved** to a private database, not only sent on WhatsApp.
 2. **Date checking.** When a customer picks a date, the site checks it. If it is already booked they see a friendly message and the nearest free dates.
-3. **Owner dashboard** at `/admin.html`. Only the owner can sign in. They see every inquiry, move it through *New, In talks, Approved, Declined*, and add private notes. **When you press Approve deal, that date is blocked automatically and silently.** Customers never see the calendar.
+3. **Owner dashboard** at `/admin.html`. Only the owner can sign in. They see every inquiry, move it through *New, In talks, Approved, Declined*, and add private notes. **When you press Approve deal, a place on that date is reserved automatically and silently.** Customers never see the calendar.
+4. **More than one event per day.** The owner sets how many events can run on the same day (default **2**, change it any time in the dashboard's Calendar tab). A date only shows as taken to customers once that many deals are approved for it, or when the owner closes the whole day.
 
 Without this setup the site keeps working exactly as before (WhatsApp hand-off only).
 
@@ -29,6 +30,8 @@ The rules live in the database itself (`supabase/schema.sql`), not in the websit
 1. Open `supabase/schema.sql` from this repo and find the line containing `CHANGE_ME@example.com`.
 2. Replace it with **the owner's real login email**, in the same quotes. Keep it exactly the email you will use in step 3.
 3. In Supabase: **SQL Editor > New query**, paste the whole file, press **Run**. You should see "Success".
+
+> **Already ran an older version of `schema.sql`?** First run `supabase/upgrade_events_per_day.sql` once, then run the newest `schema.sql` again. Your bookings are kept. If you have not run anything yet, ignore this.
 
 ### 3. Create the owner login and lock the door
 1. **Authentication > Sign In / Providers** (or **Settings**): turn **OFF** "Allow new users to sign up". This is important. It stops strangers creating accounts.
@@ -67,12 +70,13 @@ Free Supabase projects pause after about a week with no activity, which would br
 - **New** inquiries have a badge on the Bookings tab. The page refreshes itself every 45 seconds.
 - Open a card to see details, call or WhatsApp the customer, fix the date, or write private notes.
 - **Start talks** when you begin negotiating. **Approve deal** when you have agreed. That blocks the date. **Decline** if it falls through (you can **Reopen** it).
-- **Calendar** tab: see every booked day. Click a free day to **block it yourself** (holiday, personal event), and click it again to unblock.
-- Several customers can ask for the same date while it is still pending. Only an **approved** deal blocks a date. If you try to approve a second deal for the same date, the dashboard refuses and tells you.
+- **Calendar** tab: see every booked day, with "1 of 2" style counts. Click a day to see who is booked, or to **close the whole day** yourself (holiday, personal event) and reopen it later.
+- **Events per day:** at the top of the Calendar tab, set how many events you can handle on the same day (1 to 10). Raise or lower it whenever your team changes. Existing approvals are kept.
+- Several customers can ask for the same date while it is still pending. Only **approved** deals use up places. If a date is already full, the dashboard refuses another approval and tells you.
 
 ## What the customer sees
 - Free date: "Good news! Sat, 9 Jan 2027 is available."
-- Taken date: "Thank you for choosing us! Unfortunately we are already booked on Sat, 9 Jan 2027." plus three nearby free dates to tap, and a WhatsApp link. They cannot continue with a taken date.
+- Full date: "Thank you for choosing us! Unfortunately we are fully booked on Sat, 9 Jan 2027." plus three nearby free dates to tap, and a WhatsApp link. They cannot continue with a taken date.
 - If two people choose the same free date at once, the second is sent back to pick another when they press send.
 - If the booking service is ever unreachable, the form falls back to the WhatsApp hand-off so no customer is lost.
 
@@ -84,6 +88,7 @@ Free Supabase projects pause after about a week with no activity, which would br
 | "This account is not the owner account" | The login email does not match the email put in `schema.sql`. Fix with SQL: `insert into public.admins values ('owner@email.com');` |
 | Date check never shows a message | Open the browser console; check the URL/key, and that the project is not paused |
 | Re-running schema.sql | Safe. It will not delete bookings |
+| Error about `full_day` when running schema.sql | You had the older version. Run `upgrade_events_per_day.sql` first, then `schema.sql` again |
 
 ## Later upgrades
 Automatic WhatsApp or email alerts to the owner on each new inquiry (Supabase Database Webhooks or Edge Functions), Cloudflare Turnstile to block bots, calendar export (Google Calendar `.ics`), and deposit payments by M-Pesa.

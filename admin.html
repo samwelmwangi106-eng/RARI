@@ -76,16 +76,21 @@
     </div>
 
     <div id="calendarView" role="tabpanel" aria-labelledby="tabCalendar" hidden>
+      <div class="adm-panel adm-cap">
+        <label class="field"><span>Events we can take on the same day</span><input id="capInput" type="number" min="1" max="10" inputmode="numeric"></label>
+        <button class="btn btn--ghost btn--small" id="capSave" type="button">Save</button>
+        <p class="adm-muted adm-small">A date shows as taken to customers only when this many deals are approved for it, or when you close the whole day. Default is 2.</p>
+      </div>
       <div class="adm-cal__head">
         <button class="btn btn--ghost btn--small" id="calPrev" type="button" aria-label="Previous month">&lsaquo;</button>
         <h2 id="calTitle"></h2>
         <button class="btn btn--ghost btn--small" id="calNext" type="button" aria-label="Next month">&rsaquo;</button>
         <button class="btn btn--ghost btn--small" id="calToday" type="button">Today</button>
       </div>
-      <ul class="adm-legend"><li><i class="k k--booked"></i>Booked (approved deal)</li><li><i class="k k--block"></i>Blocked by you</li><li><i class="k k--free"></i>Free</li></ul>
+      <ul class="adm-legend"><li><i class="k k--booked"></i>Full</li><li><i class="k k--part"></i>Some places left</li><li><i class="k k--block"></i>Closed by you</li><li><i class="k k--free"></i>Free</li></ul>
       <div class="adm-cal" id="cal" aria-label="Calendar"></div>
       <div class="adm-panel adm-daybox" id="dayBox" hidden></div>
-      <p class="adm-muted adm-small">Dates are blocked automatically when you approve a deal. Customers never see this calendar. They only get a friendly message if they pick a date that is taken.</p>
+      <p class="adm-muted adm-small">Approving a deal reserves a place on its date automatically. Customers never see this calendar. They only get a friendly message if they pick a date that is full.</p>
     </div>
   </section>
 

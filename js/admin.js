@@ -40,6 +40,7 @@
 
   let sb = null;
   let bookings = [], blocks = [];
+  let capacity = 2; // events allowed on the same day (settings table)
   let filter = "all", view = "bookings";
   let cal = { y: now.getFullYear(), m: now.getMonth() };
   let selDay = null;
@@ -66,10 +67,12 @@
 
   /* ---------- data ---------- */
   async function loadAll(quiet) {
-    const [b, d] = await Promise.all([
+    const [b, d, s] = await Promise.all([
       sb.from("bookings").select("*").order("created_at", { ascending: false }),
-      sb.from("booked_dates").select("*").order("day", { ascending: true })
+      sb.from("booked_dates").select("*").order("day", { ascending: true }),
+      sb.from("settings").select("max_events_per_day")
     ]);
+    if (s.data && s.data[0]) capacity = s.data[0].max_events_per_day;
     if (b.error || d.error) {
       if (!quiet) toast("Could not load data. Check your connection and press Refresh.", true);
       return;
@@ -78,7 +81,14 @@
     blocks = d.data || [];
     renderAll();
   }
-  const dayMap = () => { const m = {}; blocks.forEach((r) => { m[r.day] = r; }); return m; };
+  // All reserved places grouped by day, and a summary for one day.
+  const dayRows = () => { const m = {}; blocks.forEach((r) => { (m[r.day] = m[r.day] || []).push(r); }); return m; };
+  function dayInfo(day, exceptBookingId) {
+    const rows = (dayRows()[day] || []).filter((r) => r.booking_id !== exceptBookingId || !exceptBookingId);
+    const closed = rows.some((r) => r.full_day);
+    const used = rows.filter((r) => !r.full_day).length;
+    return { rows, closed, used, full: closed || used >= capacity };
+  }
   const byId = (id) => bookings.find((x) => x.id === id);
 
   async function updateBooking(id, patch, okMsg) {
@@ -114,8 +124,8 @@
   }
 
   function bookingCard(b) {
-    const taken = dayMap()[b.event_date];
-    const clash = b.status !== "approved" && b.status !== "declined" && taken && taken.booking_id !== b.id;
+    const info = b.event_date ? dayInfo(b.event_date, b.id) : null;
+    const clash = b.status !== "approved" && b.status !== "declined" && info && info.full;
     const open = openIds.has(b.id);
     const wa = digits(b.phone).replace(/^0/, "254");
 
@@ -137,13 +147,13 @@
       const isApprove = pending.type === "approve";
       actions.append(h("div", { class: "bk__confirm", role: "alert" },
         h("span", null, isApprove
-          ? (b.event_date ? "Approve this deal and block " + fmtDate(b.event_date) + "? Customers will see that date as taken." : "Add an event date below and save it before approving.")
-          : "Cancel the approval? This frees " + fmtDate(b.event_date) + " for other customers."),
+          ? (b.event_date ? "Approve this deal for " + fmtDate(b.event_date) + "? " + (info.used + 1 >= capacity ? "That will make the date full, so customers will see it as taken." : "That reserves place " + (info.used + 1) + " of " + capacity + " for that day.") : "Add an event date below and save it before approving.")
+          : "Cancel the approval? This frees one place on " + fmtDate(b.event_date) + "."),
         h("div", { class: "adm-row" },
           (isApprove && !b.event_date) ? null :
             act(isApprove ? "Yes, approve and block the date" : "Yes, free the date", isApprove ? "btn--ok" : "btn--danger", () =>
-              isApprove ? updateBooking(b.id, { status: "approved" }, "Approved. " + fmtDate(b.event_date) + " is now blocked.")
-                        : updateBooking(b.id, { status: "in_talks" }, "Approval cancelled. The date is free again.")),
+              isApprove ? updateBooking(b.id, { status: "approved" }, "Approved. " + fmtDate(b.event_date) + " is reserved.")
+                        : updateBooking(b.id, { status: "in_talks" }, "Approval cancelled. The place is free again.")),
           act("Not now", "btn--ghost", () => { pending = null; renderList(); }))));
     }
 
@@ -167,7 +177,7 @@
           h("a", { href: "tel:" + b.phone.replace(/[^\d+]/g, "") }, "Call"),
           h("a", { href: "https://wa.me/" + wa, target: "_blank", rel: "noopener" }, "WhatsApp"),
           b.email ? h("a", { href: "mailto:" + b.email }, "Email") : null),
-        clash ? h("p", { class: "adm-error" }, "Another approved event already holds " + fmtDate(b.event_date) + ". Change this booking's date before approving.") : null,
+        clash ? h("p", { class: "adm-error" }, fmtDate(b.event_date) + " is already full. Change this booking's date before approving, or raise the events-per-day number in the Calendar tab.") : null,
         h("div", { class: "bk__edit" },
           h("div", { class: "adm-row" }, field("Event date", dateInput),
             h("button", { class: "btn btn--ghost btn--small", type: "button", onclick: () => updateBooking(b.id, { event_date: dateInput.value || null }, "Date saved.") }, "Save date")),
@@ -191,19 +201,20 @@
     const grid = $("#cal");
     grid.textContent = "";
     $("#calTitle").textContent = MONTHS[cal.m] + " " + cal.y;
+    $("#capInput").value = capacity;
     ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach((d) => grid.append(h("div", { class: "adm-cal__dow" }, d)));
     const first = new Date(cal.y, cal.m, 1);
     const lead = (first.getDay() + 6) % 7;
     const days = new Date(cal.y, cal.m + 1, 0).getDate();
     for (let i = 0; i < lead; i++) grid.append(h("div", { class: "cal-day cal-day--out", "aria-hidden": "true" }));
-    const map = dayMap();
     for (let d = 1; d <= days; d++) {
       const key = iso(cal.y, cal.m, d);
-      const row = map[key];
-      const bk = row && row.booking_id ? byId(row.booking_id) : null;
+      const info = dayInfo(key);
+      const names = info.rows.filter((r) => !r.full_day).map((r) => { const bk = r.booking_id && byId(r.booking_id); return bk ? bk.name : "Booked"; });
       let cls = "cal-day", label = "", aria = fmtDate(key) + ", free";
-      if (row && bk) { cls += " cal-day--booked"; label = bk.name; aria = fmtDate(key) + ", booked for " + bk.name; }
-      else if (row) { cls += " cal-day--block"; label = row.reason || "Blocked"; aria = fmtDate(key) + ", blocked"; }
+      if (info.closed) { cls += " cal-day--block"; const r = info.rows.find((x) => x.full_day); label = (r && r.reason) || "Closed"; aria = fmtDate(key) + ", closed"; }
+      else if (info.full) { cls += " cal-day--booked"; label = names.join(", "); aria = fmtDate(key) + ", full: " + names.join(", "); }
+      else if (info.used > 0) { cls += " cal-day--part"; label = info.used + " of " + capacity + ": " + names.join(", "); aria = fmtDate(key) + ", " + info.used + " of " + capacity + " booked"; }
       else if (key < todayISO) cls += " cal-day--past";
       if (key === todayISO) cls += " cal-day--today";
       if (key === selDay) cls += " is-sel";
@@ -216,32 +227,45 @@
     const box = $("#dayBox");
     box.textContent = "";
     if (!selDay) { box.hidden = true; return; }
-    const row = dayMap()[selDay];
-    const bk = row && row.booking_id ? byId(row.booking_id) : null;
+    const info = dayInfo(selDay);
     box.hidden = false;
     box.append(h("h3", null, fmtDate(selDay)));
-    if (bk) {
-      box.append(h("p", null, "Booked for ", h("b", null, bk.name), " (" + bk.event_type + ")."),
-        h("div", { class: "adm-row" }, h("button", { class: "btn btn--small", type: "button", onclick: () => { openIds.add(bk.id); filter = "all"; setView("bookings"); renderFilters(); renderList(); const el = $('[data-id="' + bk.id + '"]'); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); } }, "Open booking")));
-    } else if (row) {
-      box.append(h("p", null, "Blocked by you" + (row.reason ? ": " + row.reason : "") + "."),
-        h("div", { class: "adm-row" }, h("button", { class: "btn btn--danger btn--small", type: "button", onclick: async () => {
-          const { error } = await sb.from("booked_dates").delete().eq("day", selDay).is("booking_id", null);
-          if (error) return toast(error.message, true);
-          blocks = blocks.filter((r) => r.day !== selDay); renderCalendar(); renderDayBox(); toast("Date is free again.");
-        } }, "Unblock this date")));
-    } else if (selDay < todayISO) {
-      box.append(h("p", { class: "adm-muted" }, "This date has passed."));
-    } else {
+    if (info.closed) box.append(h("p", null, "Closed for the whole day."));
+    else box.append(h("p", null, info.used + " of " + capacity + " places used" + (info.full ? ". This date is full, so customers see it as taken." : ". Customers can still choose this date.")));
+
+    info.rows.forEach((r) => {
+      const bk = r.booking_id ? byId(r.booking_id) : null;
+      if (bk) {
+        box.append(h("div", { class: "adm-row" }, h("span", null, h("b", null, bk.name), " (" + bk.event_type + ")"),
+          h("button", { class: "btn btn--ghost btn--small", type: "button", onclick: () => { openIds.add(bk.id); filter = "all"; setView("bookings"); renderFilters(); renderList(); const el = $('[data-id="' + bk.id + '"]'); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); } }, "Open booking")));
+      } else {
+        box.append(h("div", { class: "adm-row" }, h("span", null, "Closed by you" + (r.reason ? ": " + r.reason : "")),
+          h("button", { class: "btn btn--danger btn--small", type: "button", onclick: async () => {
+            const { error } = await sb.from("booked_dates").delete().eq("id", r.id);
+            if (error) return toast(error.message, true);
+            blocks = blocks.filter((x) => x.id !== r.id); renderCalendar(); renderDayBox(); toast("Day reopened.");
+          } }, "Reopen this day")));
+      }
+    });
+
+    if (selDay < todayISO) { box.append(h("p", { class: "adm-muted" }, "This date has passed.")); return; }
+    if (!info.closed) {
       const reason = h("input", { type: "text", maxlength: "80", placeholder: "e.g. Family event" });
-      box.append(h("p", null, "This date is free. Customers can choose it."),
-        h("div", { class: "bk__edit" }, field("Block it yourself (optional reason)", reason),
-          h("div", null, h("button", { class: "btn btn--small", type: "button", onclick: async () => {
-            const { data, error } = await sb.from("booked_dates").insert({ day: selDay, reason: reason.value.trim() || null }).select().single();
-            if (error) return toast(error.code === "23505" ? "That date was just taken." : error.message, true);
-            blocks.push(data); renderCalendar(); renderDayBox(); toast("Date blocked.");
-          } }, "Block this date"))));
+      box.append(h("div", { class: "bk__edit" }, field("Close the whole day yourself (optional reason)", reason),
+        h("div", null, h("button", { class: "btn btn--small", type: "button", onclick: async () => {
+          const { data, error } = await sb.from("booked_dates").insert({ day: selDay, full_day: true, reason: reason.value.trim() || null }).select().single();
+          if (error) return toast(error.message, true);
+          blocks.push(data); renderCalendar(); renderDayBox(); toast("Day closed.");
+        } }, "Close this day"))));
     }
+  }
+
+  async function saveCapacity() {
+    const n = parseInt($("#capInput").value, 10);
+    if (!(n >= 1 && n <= 10)) return toast("Enter a number from 1 to 10.", true);
+    const { error } = await sb.from("settings").update({ max_events_per_day: n }).eq("id", true);
+    if (error) return toast(error.message, true);
+    capacity = n; renderAll(); toast("Saved. Up to " + n + " event" + (n > 1 ? "s" : "") + " per day.");
   }
 
   function renderAll() { renderFilters(); renderList(); renderCalendar(); renderDayBox(); }
@@ -321,6 +345,7 @@
     if (data.session) await enter(data.session); else show("loginView");
   });
 
+  $("#capSave").addEventListener("click", saveCapacity);
   $("#signOut").addEventListener("click", () => sb.auth.signOut());
   $("#refreshBtn").addEventListener("click", async () => { await loadAll(); toast("Up to date."); });
   $("#tabBookings").addEventListener("click", () => setView("bookings"));

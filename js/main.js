@@ -184,7 +184,7 @@ const SOCIAL_LABELS = { instagram: "Instagram", tiktok: "TikTok", facebook: "Fac
           wa.target = "_blank"; wa.rel = "noopener"; wa.textContent = "message us on WhatsApp";
           renderDateHelp("taken", [
             strong("Thank you for choosing us! "),
-            "Unfortunately we are already booked on " + fmtDay(d) + ". ",
+            "Unfortunately we are fully booked on " + fmtDay(d) + ". ",
             alt.length ? "These nearby dates are still free, tap one to switch:" : "Please pick another date, or ",
             ...(alt.length ? [] : [wa, "."])
           ], alt);

@@ -15,7 +15,7 @@ Rari Events plans weddings, Ruracio and introduction ceremonies, birthdays, grad
 - **Filterable photo gallery** (Weddings, Ruracio, Decor, Parties, Corporate) with a full-screen viewer, keyboard arrows and Escape to close
 - **3-step consultation form** covering every field on the paper form: contact, event details, vision, budget, services and suppliers
 - **WhatsApp hand-off**: the form builds a ready-to-send message; optional email delivery of each inquiry through a form service
-- **Booking system (optional, free)**: inquiries are saved to a private database; customers get an instant "is this date free?" check with friendly alternatives; the owner signs in to a private dashboard to approve deals, which blocks the date automatically (see [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md))
+- **Booking system (optional, free)**: inquiries are saved to a private database; customers get an instant "is this date free?" check with friendly alternatives; the owner signs in to a private dashboard to approve deals, which reserves a place on the date automatically (the owner sets how many events can run per day) (see [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md))
 - **Floating WhatsApp button**, mobile menu, scroll reveal animations (disabled for visitors who prefer reduced motion)
 - **SEO basics**: page title and description, Open Graph tags, structured data for an event planner, `robots.txt`
 - **Accessible**: skip link, keyboard-friendly controls, visible focus states, labelled form fields
@@ -39,6 +39,7 @@ admin.html        Owner dashboard (private, sign-in required)
 js/admin.js       Dashboard logic
 css/admin.css     Dashboard styles
 supabase/schema.sql   Database tables, security rules and functions
+supabase/upgrade_events_per_day.sql   One-time upgrade for older installs
 images/           Gallery photos and favicon
 docs/             README screenshots
 DEPLOY.md         Hosting, domain, email and database guide

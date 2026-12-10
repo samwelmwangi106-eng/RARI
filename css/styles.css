@@ -176,6 +176,11 @@ button{font:inherit;cursor:pointer}
 .opts input:checked+span{background:var(--maroon);border-color:var(--maroon);color:#fff}
 .opts input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
 .hp{position:absolute;left:-9999px;width:1px;height:1px}
+.req{color:#b3261e;font-weight:600}
+.form__note{font-size:14px;color:var(--ink-soft);margin-top:20px}
+.field__err{display:block;color:#b3261e;font-size:14px;font-weight:500;margin-top:2px}
+.field input[aria-invalid="true"],.field textarea[aria-invalid="true"]{border-color:#b3261e;background:#fff6f5}
+.group.bad .opts span{border-color:#b3261e}
 .form__error{margin-top:18px;color:#b3261e;font-weight:500;font-size:15px}
 .form__nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .js .form__nav{justify-content:flex-start}

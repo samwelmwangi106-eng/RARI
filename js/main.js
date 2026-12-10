@@ -97,7 +97,96 @@ const CONFIG = {
   const steps = $$(".step", form), prog = $$("#formProgress li");
   const prev = $("#prevBtn"), next = $("#nextBtn"), submit = $("#submitBtn");
   const err = $("#formError");
-  let cur = 0;
+  let cur = 0, sending = false;
+
+  // Dates in the past make no sense for an upcoming event
+  const todayISO = new Date(new Date().getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  ["date", "altdate"].forEach((n) => form.elements[n].setAttribute("min", todayISO));
+
+  const val = (n) => { const e = form.elements[n]; return e && e.value ? e.value.trim() : ""; };
+  const many = (n) => $$('input[name="' + n + '"]:checked', form).map((x) => x.value).join(", ");
+
+  // Accepts 0712345678, 0112345678, 712345678, +254712345678, 254712345678 (spaces/dashes ok)
+  const normPhone = (raw) => {
+    let d = raw.replace(/[\s\-().]/g, "");
+    if (/^\+?254[17]\d{8}$/.test(d)) return "+254" + d.replace(/^\+?254/, "");
+    if (/^0[17]\d{8}$/.test(d)) return "+254" + d.slice(1);
+    if (/^[17]\d{8}$/.test(d)) return "+254" + d;
+    return null;
+  };
+
+  /* Inline error helpers */
+  const errFor = (host) => {
+    let e = host.querySelector(":scope > .field__err");
+    if (!e) { e = document.createElement("small"); e.className = "field__err"; e.setAttribute("role", "alert"); host.appendChild(e); }
+    return e;
+  };
+  const clearErr = (host, input) => {
+    const e = host.querySelector(":scope > .field__err");
+    if (e) e.remove();
+    host.classList.remove("bad");
+    if (input) input.removeAttribute("aria-invalid");
+  };
+  const setFieldErr = (name, msg) => {
+    const input = form.elements[name], host = input.closest(".field");
+    input.setAttribute("aria-invalid", "true");
+    errFor(host).textContent = msg;
+    return input;
+  };
+  const setGroupErr = (name, msg) => {
+    const first = $('input[name="' + name + '"]', form), host = first.closest(".group");
+    host.classList.add("bad");
+    errFor(host).textContent = msg;
+    return first;
+  };
+  form.addEventListener("input", (e) => {
+    const t = e.target, host = t.closest(".field") || t.closest(".group");
+    if (host) clearErr(host, t.matches("input,textarea") && t.closest(".field") ? t : null);
+    err.hidden = true;
+  });
+
+  /* Validation rules per step. Returns the first invalid element, or null. */
+  const rules = [
+    function () {
+      let first = null;
+      const bad = (el) => { if (!first) first = el; };
+      const name = val("name");
+      if (name.length < 2 || !/[A-Za-z\u00C0-\u024F]/.test(name)) bad(setFieldErr("name", "Please enter your name."));
+      const ph = val("phone");
+      if (!ph) bad(setFieldErr("phone", "Please enter your phone or WhatsApp number."));
+      else if (!normPhone(ph)) bad(setFieldErr("phone", "That number looks wrong. Try 0712 345 678 or +254 712 345 678."));
+      const em = val("email");
+      if (em && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) bad(setFieldErr("email", "That email address looks wrong."));
+      if (!$('input[name="event"]:checked', form)) bad(setGroupErr("event", "Please choose the type of event."));
+      const d = val("date"), ad = val("altdate");
+      if (d && d < todayISO) bad(setFieldErr("date", "Please choose a date that has not passed."));
+      if (ad && ad < todayISO) bad(setFieldErr("altdate", "Please choose a date that has not passed."));
+      const g = val("guests");
+      if (g && (!/^\d+$/.test(g) || +g < 1 || +g > 100000)) bad(setFieldErr("guests", "Enter a number of guests, for example 150."));
+      return first;
+    },
+    function () { return null; },
+    function () {
+      if (!$('input[name="services"]:checked', form)) return setGroupErr("services", "Please choose at least one service so we know how to help.");
+      return null;
+    }
+  ];
+
+  const validateStep = (n) => {
+    $$(".field__err", steps[n]).forEach((e) => e.remove());
+    $$(".bad", steps[n]).forEach((e) => e.classList.remove("bad"));
+    $$("[aria-invalid]", steps[n]).forEach((e) => e.removeAttribute("aria-invalid"));
+    const first = rules[n]();
+    if (first) {
+      err.textContent = "Please fix the highlighted fields to continue.";
+      err.hidden = false;
+      first.focus({ preventScroll: true });
+      first.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else {
+      err.hidden = true;
+    }
+    return !first;
+  };
 
   const showStep = (n) => {
     cur = n;
@@ -109,33 +198,22 @@ const CONFIG = {
     err.hidden = true;
   };
 
-  const validate = () => {
-    if (cur !== 0) return true;
-    let ok = true;
-    ["name", "phone"].forEach((n) => {
-      const el = form.elements[n];
-      const bad = !el.value.trim();
-      el.classList.toggle("bad", bad);
-      if (bad) ok = false;
-    });
-    if (!ok) {
-      err.textContent = "Please add your name and phone number so we can reach you.";
-      err.hidden = false;
-      form.elements.name.value.trim() ? form.elements.phone.focus() : form.elements.name.focus();
-    }
-    return ok;
-  };
-
-  next.addEventListener("click", () => { if (validate()) { showStep(cur + 1); form.scrollIntoView({ behavior: "smooth", block: "start" }); } });
+  next.addEventListener("click", () => { if (validateStep(cur)) { showStep(cur + 1); form.scrollIntoView({ behavior: "smooth", block: "start" }); } });
   prev.addEventListener("click", () => { showStep(cur - 1); form.scrollIntoView({ behavior: "smooth", block: "start" }); });
   showStep(0);
 
-  const val = (n) => { const e = form.elements[n]; return e && e.value ? e.value.trim() : ""; };
-  const many = (n) => $$('input[name="' + n + '"]:checked', form).map((x) => x.value).join(", ");
+  // Enter inside a text field moves forward instead of submitting half a form
+  form.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type !== "submit") {
+      e.preventDefault();
+      (cur === steps.length - 1 ? submit : next).click();
+    }
+  });
 
   const buildMessage = () => {
+    const ph = normPhone(val("phone"));
     const rows = [
-      ["Name", val("name")], ["Phone / WhatsApp", val("phone")], ["Email", val("email")], ["Heard about us via", val("source")],
+      ["Name", val("name")], ["Phone / WhatsApp", ph || val("phone")], ["Email", val("email")], ["Heard about us via", val("source")],
       ["Event", val("event")], ["Preferred date", val("date")], ["Alternative date", val("altdate")], ["Start time", val("time")],
       ["Guests", val("guests")], ["Planning stage", val("stage")], ["Venue / location", val("venue")], ["Venue status", val("venuestatus")],
       ["Accommodation / transport", val("transport")], ["Vision", val("vision")], ["Theme / colours", val("theme")], ["Avoid", val("avoid")],
@@ -152,7 +230,14 @@ const CONFIG = {
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (val("_gotcha")) return; // spam trap
+    if (sending) return;
+    if (val("_gotcha")) return; // spam trap: bots fill hidden fields
+    // Re-check every step so nothing blank can slip through
+    for (let i = 0; i < steps.length; i++) {
+      showStep(i);
+      if (!validateStep(i)) return;
+    }
+    sending = true;
     const msg = buildMessage();
     submit.disabled = true;
     submit.textContent = "Sending...";
@@ -160,12 +245,13 @@ const CONFIG = {
     if (CONFIG.formEndpoint) {
       try {
         const data = new FormData(form);
+        data.set("phone", normPhone(val("phone")));
         data.append("message", msg);
         const r = await fetch(CONFIG.formEndpoint, { method: "POST", body: data, headers: { Accept: "application/json" } });
         sent = r.ok;
       } catch (_) { sent = false; }
     }
-    $$(".step, #formProgress", form).forEach((el) => (el.hidden = true));
+    $$(".step, #formProgress, .form__note", form).forEach((el) => (el.hidden = true));
     $$(".form__nav", form).forEach((el) => { if (!el.closest("#formDone")) el.hidden = true; });
     err.hidden = true;
     $("#formDone").hidden = false;

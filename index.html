@@ -230,16 +230,16 @@
       <fieldset class="step is-on" data-step="1">
         <legend>You and your event</legend>
         <div class="row">
-          <label class="field"><span>Your name</span><input name="name" type="text" autocomplete="name" required></label>
-          <label class="field"><span>Phone / WhatsApp</span><input name="phone" type="tel" autocomplete="tel" required></label>
+          <label class="field"><span>Your name <b class="req" aria-hidden="true">*</b></span><input name="name" type="text" autocomplete="name" required aria-required="true"></label>
+          <label class="field"><span>Phone / WhatsApp <b class="req" aria-hidden="true">*</b></span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712 345 678" required aria-required="true"></label>
         </div>
         <div class="row">
           <label class="field"><span>Email (optional)</span><input name="email" type="email" autocomplete="email"></label>
           <label class="field"><span>How did you hear about us?</span><input name="source" type="text"></label>
         </div>
-        <div class="group"><span class="group__l">Event type</span>
+        <div class="group" data-required-group="event"><span class="group__l">Event type <b class="req" aria-hidden="true">*</b></span>
           <div class="opts">
-            <label><input type="radio" name="event" value="Wedding" checked><span>Wedding</span></label>
+            <label><input type="radio" name="event" value="Wedding"><span>Wedding</span></label>
             <label><input type="radio" name="event" value="Ruracio / Introduction"><span>Ruracio / Introduction</span></label>
             <label><input type="radio" name="event" value="Birthday"><span>Birthday</span></label>
             <label><input type="radio" name="event" value="Corporate"><span>Corporate</span></label>
@@ -339,7 +339,7 @@
       <!-- Step 3 -->
       <fieldset class="step" data-step="3">
         <legend>Services and extras</legend>
-        <div class="group"><span class="group__l">Services needed</span>
+        <div class="group" data-required-group="services"><span class="group__l">Services needed <b class="req" aria-hidden="true">*</b></span>
           <div class="opts">
             <label><input type="checkbox" name="services" value="Full planning"><span>Full planning</span></label>
             <label><input type="checkbox" name="services" value="Partial planning"><span>Partial planning</span></label>
@@ -379,6 +379,7 @@
         <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
       </fieldset>
 
+      <p class="form__note">Fields marked <b class="req">*</b> are required.</p>
       <p class="form__error" id="formError" role="alert" hidden></p>
 
       <div class="form__nav">

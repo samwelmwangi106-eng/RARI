@@ -1,22 +1,5 @@
 /* Rari Events — site behaviour.
-   EDIT THE CONFIG BELOW with the client's real details. */
-const CONFIG = {
-  // WhatsApp number in international format, digits only (Kenya: 2547XXXXXXXX)
-  whatsapp: "254741917048",
-  phoneDisplay: "+254 741 917048",
-  email: "mwangiwambui0809@gmail.com",
-  // Paste a Formspree / Web3Forms / Getform endpoint here to receive inquiries by email.
-  // Example: "https://formspree.io/f/abcdwxyz". Leave empty to use WhatsApp only.
-  formEndpoint: "",
-  // Social media links. Replace each with the client's full profile URL.
-  // Leave a value as "" to hide that button.
-  social: {
-    instagram: "https://www.instagram.com/_rarievents.ke",   // e.g. https://www.instagram.com/rarievents
-    tiktok: "https://www.tiktok.com/@_rarievents.ke",         // e.g. https://www.tiktok.com/@rarievents
-    facebook: "https://www.facebook.com/"      // e.g. https://www.facebook.com/rarievents
-  }
-};
-
+   Settings (phone, email, social links, backend) live in js/config.js */
 const SOCIAL_ICONS = {
   instagram: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>',
   tiktok: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>',
@@ -145,6 +128,80 @@ const SOCIAL_LABELS = { instagram: "Instagram", tiktok: "TikTok", facebook: "Fac
     return null;
   };
 
+  /* Date availability (only when the booking backend is configured) */
+  const dateHelp = $("#dateHelp");
+  const dateInput = form.elements.date;
+  let dateState = { date: "", status: "idle" }; // idle | checking | ok | taken | unknown
+  let pendingCheck = null;
+  const fmtDay = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const hasDb = () => !!(window.RariDB && window.RariDB.enabled);
+
+  const renderDateHelp = (kind, parts, suggestions) => {
+    dateHelp.className = "date-help date-help--" + kind;
+    dateHelp.textContent = "";
+    parts.forEach((p) => {
+      if (typeof p === "string") dateHelp.appendChild(document.createTextNode(p));
+      else dateHelp.appendChild(p);
+    });
+    if (suggestions && suggestions.length) {
+      const row = document.createElement("div");
+      row.className = "date-help__row";
+      suggestions.forEach((iso) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = fmtDay(iso);
+        b.addEventListener("click", () => { dateInput.value = iso; checkDate(); });
+        row.appendChild(b);
+      });
+      dateHelp.appendChild(row);
+    }
+    dateHelp.hidden = false;
+  };
+  const strong = (t) => { const s = document.createElement("strong"); s.textContent = t; return s; };
+
+  async function checkDate() {
+    if (!hasDb()) return;
+    const d = val("date");
+    dateInput.removeAttribute("aria-invalid");
+    dateHelp.hidden = true;
+    if (!d || d < todayISO) { dateState = { date: d, status: "idle" }; return; }
+    dateState = { date: d, status: "checking" };
+    const run = (async () => {
+      try {
+        const free = await window.RariDB.isFree(d);
+        if (val("date") !== d) return; // the visitor picked another date meanwhile
+        if (free) {
+          dateState.status = "ok";
+          renderDateHelp("ok", [strong("Good news! "), fmtDay(d) + " is available."]);
+        } else {
+          dateState.status = "taken";
+          dateInput.setAttribute("aria-invalid", "true");
+          let alt = [];
+          try { alt = await window.RariDB.nextFree(d, 3); } catch (_) {}
+          if (val("date") !== d) return;
+          const wa = document.createElement("a");
+          wa.href = waBase + "?text=" + encodeURIComponent("Hello Rari Events, I wanted " + fmtDay(d) + " for my event. Could we talk about other options?");
+          wa.target = "_blank"; wa.rel = "noopener"; wa.textContent = "message us on WhatsApp";
+          renderDateHelp("taken", [
+            strong("Thank you for choosing us! "),
+            "Unfortunately we are already booked on " + fmtDay(d) + ". ",
+            alt.length ? "These nearby dates are still free, tap one to switch:" : "Please pick another date, or ",
+            ...(alt.length ? [] : [wa, "."])
+          ], alt);
+          if (alt.length) { const p = document.createElement("p"); p.style.margin = "12px 0 0"; p.append("Prefer a different day? You can also ", wa, "."); dateHelp.appendChild(p); }
+        }
+      } catch (_) {
+        dateState.status = "unknown"; // service unreachable: do not block the visitor
+        dateHelp.hidden = true;
+      }
+    })();
+    pendingCheck = run;
+    await run;
+    if (pendingCheck === run) pendingCheck = null;
+  }
+  dateInput.addEventListener("change", checkDate);
+  dateInput.addEventListener("input", () => { if (dateState.status === "taken") { dateHelp.hidden = true; dateInput.removeAttribute("aria-invalid"); } });
+
   /* Inline error helpers */
   const errFor = (host) => {
     let e = host.querySelector(":scope > .field__err");
@@ -191,6 +248,7 @@ const SOCIAL_LABELS = { instagram: "Instagram", tiktok: "TikTok", facebook: "Fac
       const d = val("date"), ad = val("altdate");
       if (d && d < todayISO) bad(setFieldErr("date", "Please choose a date that has not passed."));
       if (ad && ad < todayISO) bad(setFieldErr("altdate", "Please choose a date that has not passed."));
+      if (hasDb() && d && dateState.date === d && dateState.status === "taken") { dateInput.setAttribute("aria-invalid", "true"); bad(dateInput); }
       const g = val("guests");
       if (g && (!/^\d+$/.test(g) || +g < 1 || +g > 100000)) bad(setFieldErr("guests", "Enter a number of guests, for example 150."));
       return first;
@@ -228,7 +286,7 @@ const SOCIAL_LABELS = { instagram: "Instagram", tiktok: "TikTok", facebook: "Fac
     err.hidden = true;
   };
 
-  next.addEventListener("click", () => { if (validateStep(cur)) { showStep(cur + 1); form.scrollIntoView({ behavior: "smooth", block: "start" }); } });
+  next.addEventListener("click", async () => { if (pendingCheck) await pendingCheck; if (validateStep(cur)) { showStep(cur + 1); form.scrollIntoView({ behavior: "smooth", block: "start" }); } });
   prev.addEventListener("click", () => { showStep(cur - 1); form.scrollIntoView({ behavior: "smooth", block: "start" }); });
   showStep(0);
 
@@ -267,19 +325,48 @@ const SOCIAL_LABELS = { instagram: "Instagram", tiktok: "TikTok", facebook: "Fac
       showStep(i);
       if (!validateStep(i)) return;
     }
+    if (pendingCheck) await pendingCheck;
+    if (hasDb() && dateState.status === "taken" && dateState.date === val("date")) { showStep(0); validateStep(0); return; }
     sending = true;
     const msg = buildMessage();
     submit.disabled = true;
     submit.textContent = "Sending...";
     let sent = false;
+    if (hasDb()) {
+      try {
+        const res = await window.RariDB.submit({
+          name: val("name"), phone: normPhone(val("phone")), email: val("email"),
+          event_type: val("event"), event_date: val("date"), alt_date: val("altdate"),
+          guests: val("guests"), budget: val("budget"), services: many("services"),
+          message: msg, _gotcha: val("_gotcha")
+        });
+        if (res && res.ok) {
+          sent = true;
+        } else {
+          const why = res && res.reason;
+          if (why === "date_taken" || why === "past_date") {
+            // Someone else took the date a moment ago: go back and show alternatives.
+            sending = false; submit.disabled = false; submit.textContent = "Send my inquiry";
+            showStep(0); await checkDate(); validateStep(0);
+            return;
+          }
+          sending = false; submit.disabled = false; submit.textContent = "Send my inquiry";
+          err.textContent = why === "too_many"
+            ? "We have received several requests from this number already. Please WhatsApp us directly and we will help."
+            : "Something in the form looks incomplete. Please check your details and try again.";
+          err.hidden = false;
+          return;
+        }
+      } catch (_) { sent = false; } // service unreachable: fall back to the WhatsApp hand-off
+    }
     if (CONFIG.formEndpoint) {
       try {
         const data = new FormData(form);
         data.set("phone", normPhone(val("phone")));
         data.append("message", msg);
         const r = await fetch(CONFIG.formEndpoint, { method: "POST", body: data, headers: { Accept: "application/json" } });
-        sent = r.ok;
-      } catch (_) { sent = false; }
+        sent = sent || r.ok;
+      } catch (_) { /* keep earlier result */ }
     }
     $$(".step, #formProgress, .form__note", form).forEach((el) => (el.hidden = true));
     $$(".form__nav", form).forEach((el) => { if (!el.closest("#formDone")) el.hidden = true; });
@@ -287,7 +374,7 @@ const SOCIAL_LABELS = { instagram: "Instagram", tiktok: "TikTok", facebook: "Fac
     $("#formDone").hidden = false;
     $("#doneTitle").textContent = sent ? "Thank you, we have your inquiry." : "Almost done. Send it to us.";
     $("#doneText").textContent = sent
-      ? "We will reply on WhatsApp or by phone with the next steps. You can also send the same details on WhatsApp for a faster reply."
+      ? "We will contact you on WhatsApp or by phone with the next steps. For a faster reply you can also send the same details on WhatsApp."
       : "Tap the button below to send your details to us on WhatsApp. We will reply with a quotation and proposal.";
     $("#doneSummary").textContent = msg;
     $("#waBtn").href = waBase + "?text=" + encodeURIComponent(msg);

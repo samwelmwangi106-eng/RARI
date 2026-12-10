@@ -14,6 +14,8 @@ Check current prices with each provider before quoting the client.
 
 ## 2. Do we need a database?
 
+**Update:** the booking system (private inquiries database, date checking and owner dashboard) is built in and uses Supabase's free tier. Setup: **docs/BACKEND_SETUP.md**. The notes below describe the simple launch without it.
+
 **Not at launch.** The site is static. Inquiries go to:
 - the client's email (via the form service), and
 - WhatsApp (the form builds a ready message the visitor sends).
@@ -61,11 +63,11 @@ Same as Netlify: connect the repo, no build command, output directory `/`.
 ## 6. Receive inquiries by email (2 minutes)
 1. Create a free account at formspree.io (or web3forms.com).
 2. Create a form, set the client's email as the recipient, copy the endpoint URL.
-3. Paste it into `formEndpoint` in `js/main.js`, commit and push.
+3. Paste it into `formEndpoint` in `js/config.js`, commit and push.
 4. Submit a test inquiry from the live site and confirm it arrives.
 
 ## 7. Launch checklist
-- [ ] Real WhatsApp number, phone and email set in `js/main.js` and the JSON-LD in `index.html`
+- [ ] Real WhatsApp number, phone and email set in `js/config.js` and the JSON-LD in `index.html`
 - [ ] Gallery photos replaced with the client's own work (or written permission for any third-party images)
 - [ ] Formspree endpoint set and tested
 - [ ] Tested on a phone (iOS and Android) and desktop

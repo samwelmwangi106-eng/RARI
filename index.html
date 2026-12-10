@@ -257,6 +257,7 @@
           <label class="field"><span>Preferred date</span><input name="date" type="date"></label>
           <label class="field"><span>Alternative date</span><input name="altdate" type="date"></label>
         </div>
+        <div class="date-help" id="dateHelp" role="status" aria-live="polite" hidden></div>
         <div class="row">
           <label class="field"><span>Start time</span><input name="time" type="time"></label>
           <label class="field"><span>Estimated guest count</span><input name="guests" type="number" min="1" inputmode="numeric"></label>
@@ -433,6 +434,8 @@
   <button class="lightbox__n lightbox__n--n" id="lbNext" aria-label="Next photo">&#8250;</button>
 </div>
 
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

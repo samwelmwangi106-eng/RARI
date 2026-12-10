@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Rari Events Owner Dashboard</title>
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin">
+
+<header class="adm-top">
+  <div class="adm-wrap adm-top__in">
+    <div class="brand" aria-label="Rari Events">
+      <span class="brand__script">Rari</span>
+      <span class="brand__sub">OWNER DASHBOARD</span>
+    </div>
+    <div class="adm-top__right" id="topRight" hidden>
+      <span class="adm-who" id="whoami"></span>
+      <button class="btn btn--ghost btn--small" id="signOut" type="button">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main class="adm-wrap" id="app">
+  <p class="adm-loading" id="loading">Loading...</p>
+
+  <!-- Not configured -->
+  <section class="adm-panel adm-narrow" id="notConfigured" hidden>
+    <h1>Booking service not connected</h1>
+    <p>Add the Supabase URL and key in <code>js/config.js</code>, then reload. Steps are in <code>docs/BACKEND_SETUP.md</code>.</p>
+  </section>
+
+  <!-- Login -->
+  <section class="adm-panel adm-narrow" id="loginView" hidden>
+    <h1>Owner sign in</h1>
+    <p class="adm-muted">Only the business owner can see bookings.</p>
+    <form id="loginForm" novalidate>
+      <label class="field"><span>Email</span><input id="loginEmail" type="email" autocomplete="username" required></label>
+      <label class="field"><span>Password</span><input id="loginPass" type="password" autocomplete="current-password" required></label>
+      <p class="adm-error" id="loginError" role="alert" hidden></p>
+      <div class="adm-row">
+        <button class="btn" type="submit" id="loginBtn">Sign in</button>
+        <button class="adm-link" type="button" id="forgotBtn">Forgot password?</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- New password (after reset email) -->
+  <section class="adm-panel adm-narrow" id="resetView" hidden>
+    <h1>Choose a new password</h1>
+    <form id="resetForm" novalidate>
+      <label class="field"><span>New password (at least 8 characters)</span><input id="newPass" type="password" autocomplete="new-password" minlength="8" required></label>
+      <p class="adm-error" id="resetError" role="alert" hidden></p>
+      <button class="btn" type="submit">Save password</button>
+    </form>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="dash" hidden>
+    <div class="adm-tabs" role="tablist" aria-label="Dashboard sections">
+      <button role="tab" id="tabBookings" aria-selected="true" aria-controls="bookingsView" type="button">Bookings <span class="adm-badge" id="badgeNew" hidden></span></button>
+      <button role="tab" id="tabCalendar" aria-selected="false" aria-controls="calendarView" type="button">Calendar</button>
+      <button class="adm-refresh" id="refreshBtn" type="button">Refresh</button>
+    </div>
+
+    <div id="bookingsView" role="tabpanel" aria-labelledby="tabBookings">
+      <div class="adm-filters" id="filters" role="group" aria-label="Filter bookings"></div>
+      <div id="list" class="adm-list"></div>
+      <p class="adm-empty" id="emptyList" hidden>No bookings here yet. New inquiries from the website appear automatically.</p>
+    </div>
+
+    <div id="calendarView" role="tabpanel" aria-labelledby="tabCalendar" hidden>
+      <div class="adm-cal__head">
+        <button class="btn btn--ghost btn--small" id="calPrev" type="button" aria-label="Previous month">&lsaquo;</button>
+        <h2 id="calTitle"></h2>
+        <button class="btn btn--ghost btn--small" id="calNext" type="button" aria-label="Next month">&rsaquo;</button>
+        <button class="btn btn--ghost btn--small" id="calToday" type="button">Today</button>
+      </div>
+      <ul class="adm-legend"><li><i class="k k--booked"></i>Booked (approved deal)</li><li><i class="k k--block"></i>Blocked by you</li><li><i class="k k--free"></i>Free</li></ul>
+      <div class="adm-cal" id="cal" aria-label="Calendar"></div>
+      <div class="adm-panel adm-daybox" id="dayBox" hidden></div>
+      <p class="adm-muted adm-small">Dates are blocked automatically when you approve a deal. Customers never see this calendar. They only get a friendly message if they pick a date that is taken.</p>
+    </div>
+  </section>
+
+  <p class="adm-toast" id="toast" role="status" aria-live="polite" hidden></p>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

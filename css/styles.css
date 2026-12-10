@@ -189,6 +189,16 @@ button{font:inherit;cursor:pointer}
 .summary{white-space:pre-wrap;font-family:var(--sans);font-size:15px;line-height:1.7;background:var(--blush);padding:20px;margin:18px 0 0;border-radius:2px;color:var(--ink)}
 .no-js .step{display:grid}
 
+/* Date availability message */
+.date-help{padding:16px 18px;border-radius:2px;font-size:15px;line-height:1.55;background:var(--blush);color:var(--ink);border-left:4px solid var(--gold)}
+.date-help--ok{background:#eef6ef;border-left-color:#2e7d4f}
+.date-help--taken{background:#fff7ec}
+.date-help strong{color:var(--wine)}
+.date-help__row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.date-help__row button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--maroon);background:#fff;color:var(--maroon);font-weight:600;font-size:14px}
+.date-help__row button:hover{background:var(--maroon);color:#fff}
+.date-help a{font-weight:600}
+
 /* Footer */
 .footer{background:var(--maroon);color:var(--cream);padding:64px 0 44px}
 .footer__in{display:grid;grid-template-columns:1fr auto;gap:32px;align-items:end}

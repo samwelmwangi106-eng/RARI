@@ -1,0 +1,24 @@
+# Supabase free projects pause after about a week with no activity.
+# This pings the database twice a week so the booking system stays awake.
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   SUPABASE_URL      e.g. https://abcdxyz.supabase.co
+#   SUPABASE_ANON_KEY the public "anon" key
+name: Keep booking database awake
+on:
+  schedule:
+    - cron: "17 6 * * 1,4"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the availability check
+        env:
+          URL: ${{ secrets.SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "Secrets not set, skipping."; exit 0; fi
+          curl -fsS -X POST "$URL/rest/v1/rpc/is_date_available" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"d":"2030-01-01"}'

@@ -15,6 +15,7 @@ Rari Events plans weddings, Ruracio and introduction ceremonies, birthdays, grad
 - **Filterable photo gallery** (Weddings, Ruracio, Decor, Parties, Corporate) with a full-screen viewer, keyboard arrows and Escape to close
 - **3-step consultation form** covering every field on the paper form: contact, event details, vision, budget, services and suppliers
 - **WhatsApp hand-off**: the form builds a ready-to-send message; optional email delivery of each inquiry through a form service
+- **Booking system (optional, free)**: inquiries are saved to a private database; customers get an instant "is this date free?" check with friendly alternatives; the owner signs in to a private dashboard to approve deals, which blocks the date automatically (see [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md))
 - **Floating WhatsApp button**, mobile menu, scroll reveal animations (disabled for visitors who prefer reduced motion)
 - **SEO basics**: page title and description, Open Graph tags, structured data for an event planner, `robots.txt`
 - **Accessible**: skip link, keyboard-friendly controls, visible focus states, labelled form fields
@@ -31,7 +32,13 @@ Rari Events plans weddings, Ruracio and introduction ceremonies, birthdays, grad
 ```
 index.html        Page content
 css/styles.css    All styling (colours and fonts are variables at the top)
-js/main.js        Behaviour, plus the CONFIG block for phone, email and form endpoint
+js/config.js      Settings: phone, email, social links, form endpoint, booking backend
+js/main.js        Public site behaviour (form, gallery, date check)
+js/db.js          Talks to the booking backend
+admin.html        Owner dashboard (private, sign-in required)
+js/admin.js       Dashboard logic
+css/admin.css     Dashboard styles
+supabase/schema.sql   Database tables, security rules and functions
 images/           Gallery photos and favicon
 docs/             README screenshots
 DEPLOY.md         Hosting, domain, email and database guide
@@ -51,13 +58,14 @@ Or just open `index.html` in a browser.
 
 ## Configuration (do this before launch)
 
-Edit the `CONFIG` block at the top of `js/main.js`:
+Edit `js/config.js`:
 
 | Setting | What to put |
 |---|---|
 | `whatsapp` | Client's number, international format, digits only (e.g. `2547XXXXXXXX`) |
 | `phoneDisplay` | Number shown on the page |
 | `email` | Email shown on the page |
+| `supabase.url`, `supabase.anonKey` | Turns on the booking system. Leave empty to run without it. See docs/BACKEND_SETUP.md |
 | `formEndpoint` | Formspree / Web3Forms URL to receive inquiries by email (optional) |
 | `social.instagram`, `social.tiktok`, `social.facebook` | Full profile URLs. Set a value to `""` to hide that button. Buttons appear in the contact block and footer. |
 
@@ -85,6 +93,6 @@ HTML5, CSS3 (custom properties, grid, flexbox), vanilla JavaScript. Fonts: Fraun
 
 ## Contact
 
-Rari Events: see the contact details on the site once `js/main.js` is configured.
+Rari Events: see the contact details on the site once `js/config.js` is filled in.
 
 &copy; Rari Events. All rights reserved.

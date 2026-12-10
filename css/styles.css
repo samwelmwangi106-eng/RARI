@@ -198,6 +198,14 @@ button{font:inherit;cursor:pointer}
 .footer__nav a:hover{color:var(--gold-soft)}
 .footer__fine{grid-column:1/-1;font-size:14px;color:#D7BFB8;padding-top:24px;border-top:1px solid rgba(252,248,246,.2)}
 
+/* Social buttons */
+.social{display:flex;gap:10px;margin-top:6px}
+.social a{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--maroon);color:var(--maroon);background:transparent;transition:background .2s,color .2s,transform .2s}
+.social a:hover{background:var(--maroon);color:#fff;transform:translateY(-2px)}
+.social--light{margin-top:20px}
+.social--light a{border-color:rgba(252,248,246,.5);color:var(--cream)}
+.social--light a:hover{background:var(--gold-soft);border-color:var(--gold-soft);color:var(--wine)}
+
 /* WhatsApp float */
 .wa-float{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:60;width:56px;height:56px;border-radius:50%;background:#1f8f4e;color:#fff;display:grid;place-items:center;box-shadow:0 10px 26px rgba(0,0,0,.28);transition:transform .2s}
 .wa-float:hover{transform:scale(1.07)}

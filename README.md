@@ -59,6 +59,7 @@ Edit the `CONFIG` block at the top of `js/main.js`:
 | `phoneDisplay` | Number shown on the page |
 | `email` | Email shown on the page |
 | `formEndpoint` | Formspree / Web3Forms URL to receive inquiries by email (optional) |
+| `social.instagram`, `social.tiktok`, `social.facebook` | Full profile URLs. Set a value to `""` to hide that button. Buttons appear in the contact block and footer. |
 
 Also update the phone and email in the JSON-LD block near the top of `index.html`.
 

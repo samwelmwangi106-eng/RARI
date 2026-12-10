@@ -2,7 +2,7 @@
    EDIT THE CONFIG BELOW with the client's real details. */
 const CONFIG = {
   // WhatsApp number in international format, digits only (Kenya: 2547XXXXXXXX)
-  whatsapp: "+254 741 917048",
+  whatsapp: "254741917048",
   phoneDisplay: "+254 741 917048",
   email: "mwangiwambui0809@gmail.com",
   // Paste a Formspree / Web3Forms / Getform endpoint here to receive inquiries by email.
@@ -34,7 +34,8 @@ const SOCIAL_LABELS = { instagram: "Instagram", tiktok: "TikTok", facebook: "Fac
   $("#contactPhone").textContent = CONFIG.phoneDisplay;
   $("#contactEmail").textContent = CONFIG.email;
   $("#year").textContent = new Date().getFullYear();
-  const waBase = "https://wa.me/" + CONFIG.whatsapp;
+  // Strip anything but digits so "+254 741 917048" also works
+  const waBase = "https://wa.me/" + CONFIG.whatsapp.replace(/\D/g, "");
   $("#waFloat").href = waBase + "?text=" + encodeURIComponent("Hello Rari Events, I would like to plan an event.");
 
   /* Social buttons */

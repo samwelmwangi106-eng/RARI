@@ -124,11 +124,11 @@ button{font:inherit;cursor:pointer}
 .chip{min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #C9A9A2;background:#fff;color:var(--wine);font-size:15px;font-weight:500;transition:all .2s}
 .chip:hover{border-color:var(--maroon)}
 .chip.is-on{background:var(--maroon);border-color:var(--maroon);color:#fff}
-.gallery{column-width:270px;column-gap:16px}
-.gallery li{break-inside:avoid;margin-bottom:16px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
 .gallery li[hidden]{display:none}
 .shot{position:relative;display:block;width:100%;padding:0;border:0;background:var(--blush);overflow:hidden;border-radius:2px}
-.shot img{width:100%;height:auto;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.shot{aspect-ratio:4/5}
+.shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
 .shot:hover img{transform:scale(1.04)}
 .shot span{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 14px;text-align:left;font-size:13px;font-weight:600;letter-spacing:.06em;color:#fff;background:linear-gradient(to top,rgba(42,26,27,.8),rgba(42,26,27,0))}
 
